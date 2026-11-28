@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Разборы") }}{% endblock %}
+{% block content %}
+<h1>{{ t("Разборы") }}</h1>
+<p class="muted">{{ t("Утренний — каждый торговый день перед открытием. Внеплановый — во время сессии, когда по позиции сильное движение или важная новость. Вечерний — после закрытия: честный разбор закрытых сделок, раз в неделю — обновление плейбука.") }}</p>
+{% set ns = namespace(day=None) %}
+{% for r in runs %}
+  {% if r.session != ns.day %}{% set ns.day = r.session %}<h2 class="day-head">{{ r.session }}</h2>{% endif %}
+  <a class="card run-row kind-{{ r.kind }}" href="{{ r.url }}">
+    <div class="card-head">
+      <h3>{{ t(r.kind_ru) }}{% if r.started %} <span class="muted">· {{ r.started|local_time }}</span>{% endif %}</h3>
+      <span>
+        {% if r.skipped %}<span class="pill bad">{{ t("пропущено") }}</span>
+        {% elif r.executed %}<span class="pill good">✓ {{ r.approved }} {{ t("принято") }}{% if r.rejected %}, {{ r.rejected }} {{ t("отклонено") }}{% endif %}</span>
+        {% elif r.has_analysis %}<span class="pill">{{ t("готов") }}</span>
+        {% else %}<span class="pill">{{ t("идёт…") }}</span>{% endif %}
+      </span>
+    </div>
+    {% if r.trigger %}<p><b>{{ t("Повод:") }}</b> {{ r.trigger }}</p>{% endif %}
+    {% if r.summary %}<p>{{ r.summary }}</p>{% endif %}
+  </a>
+{% else %}
+<p class="muted">{{ t("Разборов пока нет.") }}</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Журнал") }}{% endblock %}
+{% block content %}
+<h1>{{ t("Журнал событий") }}</h1>
+<p class="muted">{{ t("Всё, что происходило в системе, последние 300 событий. Записи не меняются и не удаляются.") }}</p>
+<div class="card table-wrap">
+<table class="journal">
+  <thead><tr><th>{{ t("Время") }}</th><th>{{ t("Событие") }}</th><th>{{ t("Подробности") }}</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+  <tr>
+    <td class="nowrap">{{ e.ts|local_time }}</td>
+    <td>{{ e.kind|event_ru }}</td>
+    <td><small class="muted mono">{% for k, v in e.payload.items() if k not in ('limits', 'limits_in_force', 'market_view', 'watchlist', 'risk_state', 'errors', 'usage') %}{{ k }}={{ t(v) }}{% if not loop.last %}, {% endif %}{% endfor %}</small></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

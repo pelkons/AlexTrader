@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Плейбук") }}{% endblock %}
+{% block content %}
+{% if version %}<p><a href="/playbook">{{ t("← текущий плейбук") }}</a></p>{% endif %}
+<h1>{{ t("Плейбук") }}{% if version %} {{ t("от") }} {{ version }}{% endif %}</h1>
+<p class="muted">{{ t("Рабочая памятка аналитика: что работает, чего избегать, правила входа и выхода. Собирается из разборов закрытых сделок раз в неделю (в последнюю сессию недели) и читается каждым утренним разбором. Плейбук не может отменить твои лимиты.") }}</p>
+
+{% if current %}
+<article class="card prose">{{ current|md|safe }}</article>
+{% else %}
+<p class="card muted">{{ t("Плейбука пока нет — он появится после первой недели торговли и первых закрытых сделок.") }}</p>
+{% endif %}
+
+{% if history %}
+<section class="card">
+  <h2>{{ t("Прошлые версии") }}</h2>
+  <ul>{% for v in history %}<li><a href="/playbook/{{ v }}">{{ v }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if reviews %}
+<section class="card">
+  <h2>{{ t("Разборы закрытых сделок") }}</h2>
+  {% for r in reviews %}{% include "_review.html" %}{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

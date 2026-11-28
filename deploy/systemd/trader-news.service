@@ -1,0 +1,9 @@
+[Unit]
+Description=Alex Trader: news check for held stocks (started by trader tick)
+
+[Service]
+Type=oneshot
+WorkingDirectory=__ROOT__
+Environment=PATH=__PATH__
+ExecStart=__ROOT__/.venv/bin/trader news-check
+TimeoutStartSec=10min

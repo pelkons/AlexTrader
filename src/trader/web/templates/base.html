@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Alex Trader{% endblock %} · Alex Trader</title>
+<link rel="stylesheet" href="/static/style.css?v=6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 12l4-4 3 3 6-7' stroke='%232a78d6' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/">Alex Trader <span class="muted">{{ t("сухой прогон") }}</span></a>
+    <nav class="nav">
+      {% set items = [("/", "Обзор"), ("/runs", "Разборы"), ("/trades", "Сделки"), ("/playbook", "Плейбук"), ("/audit", "Аудит"), ("/limits", "Лимиты"), ("/broker", "Брокер"), ("/journal", "Журнал")] %}
+      {% for href, label in items %}
+        <a href="{{ href }}" class="{{ 'on' if (path == href or (href != '/' and path.startswith(href))) else '' }}">{{ t(label) }}</a>
+      {% endfor %}
+    </nav>
+    <div class="top-right">
+      <span class="lang">{% for code, label in langs.items() %}<a href="/lang/{{ code }}?next={{ path|urlencode }}"{% if code == lang %} class="on" aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</span>
+      <span class="mode mode-{{ mode|lower }}" title="{{ t(mode_reason) }}">
+        {% if mode == 'ACTIVE' %}{{ t("● Торговля идёт") }}{% elif mode == 'PAUSED' %}{{ t("❚❚ Пауза") }}{% else %}{{ t("■ Всё закрыто") }}{% endif %}
+      </span>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="link" type="submit">{{ t("Выйти") }}</button>
+      </form>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+{% if tick_stale %}<p class="alert bad">{{ tick_stale }}</p>{% endif %}
+{% block content %}{% endblock %}
+</main>
+<footer class="wrap foot muted">{{ t("Время —") }} {{ t(tz_label) }}. {{ t("Сейчас") }} {{ now_local }}.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

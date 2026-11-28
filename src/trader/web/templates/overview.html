@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Обзор") }}{% endblock %}
+{% block content %}
+
+<section class="tiles">
+  <div class="tile hero">
+    <div class="label">{{ t("Капитал") }}</div>
+    <div class="value">{{ a.equity|money }}</div>
+    <div class="sub {{ a.total_pct|tone }}">{{ a.total_usd|signed }} $ · {{ a.total_pct|signed('%') }} {{ t("с начала") }}</div>
+  </div>
+  <div class="tile">
+    <div class="label">{{ t("Сегодня") }}</div>
+    <div class="value {{ a.day_pct|tone }}">{{ a.day_pct|signed('%') }}</div>
+    <div class="sub muted">{{ t("к прошлому закрытию") }}</div>
+  </div>
+  <div class="tile">
+    <div class="label">{{ t("Индексы за тот же период") }}</div>
+    <div class="value small">
+      {% for b, v in a.bench.items() %}<span class="{{ v|tone }}">{{ b }} {{ v|signed('%') }}</span>{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}
+    </div>
+    <div class="sub muted">{{ t("с первого дня счёта") }}</div>
+  </div>
+  <div class="tile">
+    <div class="label">{{ t("Деньги") }}</div>
+    <div class="value small">{{ a.cash|money }} {{ t("свободно") }}</div>
+    <div class="sub muted">{{ a.invested|money }} {{ t("в акциях · просадка от пика") }} {{ a.drawdown_pct|signed('%') }}</div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>{{ t("Сессия") }} {{ today.session.strftime('%d.%m') }}{% if today.is_today %} {{ t("(сегодня)") }}{% endif %}</h2>
+    <span class="muted">NYSE {{ today.open }}–{{ today.close }} ({{ t(tz_label) }})</span>
+  </div>
+  <p><b>{{ t("Разбор аналитика:") }}</b> {{ t(today.status) }}{% if today.detail %} — <span class="muted">{{ t(today.detail) }}</span>{% endif %}
+  {% if today.has_analysis %} · <a href="/runs/{{ today.session.isoformat() }}">{{ t("читать разбор →") }}</a>{% endif %}</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>{{ t("Счёт против индексов") }}</h2>
+    <span class="muted">{{ t("все линии = 100 в первый день") }}</span>
+  </div>
+  <div id="chart" class="chart" data-label="{{ t('Счёт') }}" data-aria="{{ t('Счёт против SPY и QQQ') }}" data-points='{{ chart }}'>
+    <p class="muted empty">{{ t("График появится после первого торгового дня.") }}</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{ t("Позиции") }}</h2><span class="muted">{{ a.positions|length }}</span></div>
+  {% if a.positions %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>{{ t("Акция") }}</th><th class="num hide-sm">{{ t("Кол-во") }}</th><th class="num hide-sm">{{ t("Средняя") }}</th><th class="num hide-sm">{{ t("Цена") }}</th>
+      <th class="num">{{ t("Результат") }}</th><th class="num hide-sm">{{ t("Доля") }}</th><th class="num">{{ t("Стоп") }}</th><th class="num hide-sm">{{ t("Цель") }}</th>
+    </tr></thead>
+    <tbody>
+    {% for p in a.positions %}
+      <tr>
+        <td><a href="/stock/{{ p.symbol }}"><b>{{ p.symbol }}</b></a></td>
+        <td class="num hide-sm">{{ '%g'|format(p.qty) }}</td>
+        <td class="num hide-sm">{{ p.avg_cost|money }}</td>
+        <td class="num hide-sm">{{ p.price|money }}</td>
+        <td class="num {{ p.pnl|tone }}">{{ p.pnl|signed }}<br><small>{{ p.pnl_pct|signed('%') }}</small></td>
+        <td class="num hide-sm">{{ '%.1f%%'|format(p.weight) if p.weight else '—' }}</td>
+        <td class="num">{{ p.stop|money }}<br><small class="muted">{{ '−%.1f%%'|format(p.stop_dist) if p.stop_dist else '' }}{% if p.trail_pct %}<span class="hide-sm"> {{ t("· трейлинг") }} {{ p.trail_pct }}%</span>{% endif %}</small></td>
+        <td class="num hide-sm">{{ p.target|money }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted show-sm"><small>{{ t("Нажмите на акцию — полная карточка с тезисом, ценами и стопом.") }}</small></p>
+  {% else %}
+  <p class="muted">{{ t("Позиций нет.") }}</p>
+  {% endif %}
+</section>
+
+<section class="card controls">
+  <h2>{{ t("Управление") }}</h2>
+  <div class="control-row">
+    {% if mode == 'ACTIVE' %}
+    <form method="post" action="/mode"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="pause">
+      <button class="btn">{{ t("❚❚ Пауза") }}</button></form>
+    <p class="muted">{{ t("Новых покупок не будет. Стопы и продажи продолжают работать.") }}</p>
+    {% else %}
+    <form method="post" action="/mode"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="resume">
+      <button class="btn primary">{{ t("▶ Возобновить торговлю") }}</button></form>
+    <p class="muted">{{ t("Сейчас:") }} {{ mode_reason }}.</p>
+    {% endif %}
+  </div>
+  <p class="muted">{{ t("Брокер:") }} <b>{{ t(broker.name) }}</b>{% if broker.account %} ({{ broker.account }}){% endif %}{% if broker.note %} —
+    {% if broker.ok %}{{ t(broker.note) }}{% else %}<b class="neg">{{ t(broker.note) }}</b>{% endif %}{% endif %}.</p>
+  <details class="danger-zone">
+    <summary>{{ t("Аварийная кнопка — закрыть все позиции") }}</summary>
+    <form method="post" action="/mode">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="kill">
+      <p>{{ t("Все позиции будут проданы по рынку (в торговые часы), неисполненные заявки отменены, торговля остановлена. Для подтверждения введите слово") }} <b>{{ t("ЗАКРЫТЬ") }}</b>.</p>
+      <input name="confirm" autocomplete="off" placeholder="{{ t('ЗАКРЫТЬ') }}" required>
+      <button class="btn danger">{{ t("Закрыть всё") }}</button>
+    </form>
+  </details>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/chart.js?v=5"></script>{% endblock %}

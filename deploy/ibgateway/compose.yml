@@ -1,0 +1,25 @@
+# IB Gateway for the trader, run with: docker compose -f deploy/ibgateway/compose.yml up -d
+# Logs in by itself (IBC) with the credentials in var/ibkr.env; the API is reachable only from this server.
+name: trader-ibgateway
+services:
+  ib-gateway:
+    image: ghcr.io/gnzsnz/ib-gateway:stable
+    container_name: trader-ibgateway
+    restart: unless-stopped
+    env_file: ../../var/ibkr.env
+    environment:
+      TRADING_MODE: paper
+      READ_ONLY_API: "no"
+      TIME_ZONE: America/New_York
+      TZ: America/New_York
+      # IBKR requires a daily restart; IBC does it itself without a new login (until Sunday's full re-login)
+      AUTO_RESTART_TIME: "11:45 PM"
+      # if you log in to the paper account elsewhere, the gateway takes the session back
+      EXISTING_SESSION_DETECTED_ACTION: primary
+      TWOFA_TIMEOUT_ACTION: restart
+      RELOGIN_AFTER_TWOFA_TIMEOUT: "yes"
+      BYPASS_WARNING: "yes"
+      ALLOW_BLIND_TRADING: "no"
+      JAVA_HEAP_SIZE: "768"
+    ports:
+      - "127.0.0.1:4002:4004"

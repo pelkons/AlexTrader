@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Аудит") }}{% endblock %}
+{% block content %}
+<h1>{{ t("Аудит") }}</h1>
+<p class="muted">{{ t("Раз в неделю, после вечернего разбора последней сессии недели, отдельный независимый агент оценивает работу аналитика: отличает качество решений от везения, проверяет плейбук и даёт советы. Он ничего не торгует и не меняет лимиты. Его замечания читает аналитик, но принимает только то, что подтверждается фактами.") }}</p>
+{% for a in audits %}{% set r = a.report %}
+<section class="card">
+  <div class="card-head">
+    <h2>{{ t("Неделя до") }} {{ a.session }}</h2>
+    <span class="pill {{ 'good' if r.verdict == 'хорошо' else 'bad' if r.verdict == 'слабо' else '' }}">{{ t(r.verdict) }}</span>
+  </div>
+  <p>{{ r.summary }}</p>
+  <p class="muted"><small>{{ t("Выборка:") }} {{ r.sample_note }}</small></p>
+  {% if a.text %}
+  <details class="decision" {% if loop.first %}open{% endif %}>
+    <summary><b>{{ t("Полный отчёт") }}</b></summary>
+    <article class="prose">{{ a.text|md|safe }}</article>
+  </details>
+  {% endif %}
+</section>
+{% else %}
+<p class="card muted">{{ t("Аудитов пока нет — первый появится после вечернего разбора в последнюю торговую сессию недели.") }}</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Alex Trader: scheduler and guardian pass
+
+[Service]
+Type=oneshot
+WorkingDirectory=__ROOT__
+ExecStart=__ROOT__/.venv/bin/trader tick
+TimeoutStartSec=170

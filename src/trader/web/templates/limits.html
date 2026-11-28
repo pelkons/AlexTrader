@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Лимиты") }}{% endblock %}
+{% block content %}
+<h1>{{ t("Лимиты риска") }}</h1>
+<p class="muted">{{ t("Аналитик видит эти лимиты, но изменить их не может. Риск-движок проверяет по ним каждое решение. Изменения действуют со следующего решения.") }}</p>
+{% if error %}<p class="alert bad">{{ t(error) }}</p>{% endif %}
+{% if saved %}<p class="alert good">{{ t(saved) }}</p>{% endif %}
+
+<form method="post" action="/limits" class="card limits-form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for title, fields in groups %}
+  <fieldset>
+    <legend>{{ t(title) }}</legend>
+    {% for f in fields %}
+      {% if f.kind == 'bool' %}
+      <label class="check"><input type="checkbox" name="{{ f.name }}" {% if f.value %}checked{% endif %}> {{ t(f.label) }}</label>
+      {% elif f.kind == 'dict' %}
+      <div class="field">
+        <span>{{ t(f.label) }}</span>
+        <div class="trio">
+          {% for k, v in f.value.items() %}
+          <label>{{ t({'high': 'высокая', 'medium': 'средняя', 'low': 'низкая'}[k]) }}
+            {% if f.name == 'position_weights' %}
+            <input type="number" step="0.5" min="0.5" max="100" name="{{ f.name }}.{{ k }}" value="{{ v }}"></label>
+            {% else %}
+            <input type="number" step="0.05" min="0.05" max="1" name="{{ f.name }}.{{ k }}" value="{{ v }}"></label>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <label class="field"><span>{{ t(f.label) }}</span>
+        <input type="number" step="{{ '1' if f.kind == 'int' else 'any' }}" name="{{ f.name }}" value="{{ f.value }}"></label>
+      {% endif %}
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <label class="field"><span>{{ t("Комментарий к изменению (попадёт в историю)") }}</span><input name="comment" maxlength="500"></label>
+  <button class="btn primary">{{ t("Сохранить лимиты") }}</button>
+</form>
+
+<section class="card">
+  <h2>{{ t("Пополнение и вывод") }}</h2>
+  <p class="muted">{{ t("Свободные деньги:") }} {{ cash|money }}{{ t(". Сейчас это виртуальный счёт.") }}</p>
+  <form method="post" action="/cash" class="cash-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>{{ t("Сумма, $ (минус — вывод)") }}</span><input type="number" step="0.01" name="amount" required></label>
+    <label class="field"><span>{{ t("Комментарий") }}</span><input name="note" maxlength="200"></label>
+    <button class="btn">{{ t("Провести") }}</button>
+  </form>
+  <ul class="muted">{% for f in flows %}<li>{{ f.ts|local_time }}: {{ f.amount|signed }} $ — {{ t(f.note) }}</li>{% endfor %}</ul>
+</section>
+
+<section class="card">
+  <h2>{{ t("История лимитов") }}</h2>
+  {% for h in history %}
+  <div class="hist">
+    <b>{{ h.ts|local_time }}</b> · {{ t(h.author) }}{% if h.comment %} · «{{ h.comment }}»{% endif %}
+    {% if h.changes %}<ul>{% for k, old, new in h.changes %}<li><code>{{ k }}</code>: {{ old }} → <b>{{ new }}</b></li>{% endfor %}</ul>
+    {% elif loop.last %}<div class="muted">{{ t("начальные лимиты") }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

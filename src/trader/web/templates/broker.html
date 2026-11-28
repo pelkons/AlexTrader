@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Брокер") }}{% endblock %}
+{% block content %}
+<h1>{{ t("Брокер") }}</h1>
+{% if error %}<p class="alert bad">{{ t(error) }}</p>{% endif %}
+{% if saved %}<p class="alert good">{{ t(saved) }}</p>{% endif %}
+
+<section class="card">
+  <h2>{{ t("Сейчас") }}</h2>
+  <p>{{ t("Исполняет ордера:") }} <b>{{ t(broker.name) }}</b>{% if broker.account %} ({{ broker.account }}){% endif %}.</p>
+  {% if broker.note %}<p class="{{ '' if broker.ok else 'neg' }}">{{ t(broker.note) }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ t("Вход в бумажный счёт IBKR") }}</h2>
+  <p class="muted">{{ t("Логин и пароль") }} <b>{{ t("бумажного") }}</b> {{ t("счёта (Paper Trading). Они сохраняются в файл на сервере, доступный только системе, и больше нигде не показываются — ни на сайте, ни Claude. По ним шлюз IB Gateway сам входит в счёт.") }}</p>
+  <p>{{ t("Логин:") }} <b>{{ cred.user or t("не задан") }}</b> {{ t("· пароль:") }} <b>{{ t("сохранён") if cred.password_set else t("не задан") }}</b>
+    {% if cred.updated %}<span class="muted">{{ t("(изменено") }} {{ cred.updated }})</span>{% endif %}</p>
+  <form method="post" action="/broker/credentials" class="limits-form" autocomplete="off">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>{{ t("Логин бумажного счёта") }}</span>
+      <input name="user" value="{{ cred.user }}" required autocomplete="off" spellcheck="false"></label>
+    <label class="field"><span>{{ t("Пароль бумажного счёта") }}{% if cred.password_set %} {{ t("(оставьте пустым, чтобы не менять)") }}{% endif %}</span>
+      <input name="password" type="password" autocomplete="new-password"></label>
+    <button class="btn primary">{{ t("Сохранить") }}</button>
+  </form>
+</section>
+{% endblock %}

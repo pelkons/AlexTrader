@@ -1,0 +1,11 @@
+# Optional: publish the site through a Cloudflare tunnel. Copy to var/cloudflared.yml (not in git) and fill in.
+#   cloudflared tunnel login
+#   cloudflared tunnel create alex-trader
+#   cloudflared tunnel route dns alex-trader trade.example.com
+tunnel: <TUNNEL-ID>
+credentials-file: /home/<user>/.cloudflared/<TUNNEL-ID>.json
+
+ingress:
+  - hostname: trade.example.com
+    service: http://127.0.0.1:18090
+  - service: http_status:404

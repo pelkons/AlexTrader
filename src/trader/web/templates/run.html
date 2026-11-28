@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ t(meta.kind_ru) }} {{ session }}{% endblock %}
+{% block content %}
+<p><a href="/runs">{{ t("← все разборы") }}</a></p>
+<h1>{{ t(meta.kind_ru) }} · {{ session }}</h1>
+{% if meta.minutes %}<p class="muted">{{ t("Аналитик работал") }} {{ meta.minutes }} {{ t("мин,") }} {{ meta.turns }} {{ t("шагов.") }}</p>{% endif %}
+{% if meta.trigger %}<p class="alert"><b>{{ t("Повод:") }}</b> {{ meta.trigger }}</p>{% endif %}
+{% if meta.skipped %}<p class="alert bad">{{ t("Решения не исполнены:") }} {{ t(meta.skipped) }}</p>{% endif %}
+
+{% if decisions %}
+<section class="card">
+  <h2>{{ t("Что сделала система с решениями") }}</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t("Решение") }}</th><th>{{ t("Акция") }}</th><th>{{ t("Итог") }}</th><th>{{ t("Причина") }}</th></tr></thead>
+    <tbody>
+    {% for d in decisions %}
+    <tr>
+      <td>{{ d.action|action_ru }}</td>
+      <td><a href="/stock/{{ d.symbol }}"><b>{{ d.symbol }}</b></a></td>
+      <td>{% if d.status == 'APPROVED' %}<span class="pill good">{{ t("✓ принято") }}</span>{% else %}<span class="pill bad">{{ t("✕ отклонено") }}</span>{% endif %}</td>
+      <td>{{ t(d.reason) }}{% if d.body.risk_notes %}<br><small class="muted">{{ d.body.risk_notes|map('t')|join('; ') }}</small>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% elif has_report and meta.kind == 'morning' and not meta.skipped %}
+<p class="alert">{{ t("Решения ещё не исполнялись — исполнение после открытия рынка, когда закончится окно без покупок (страница «Лимиты»).") }}</p>
+{% endif %}
+
+{% if reviews %}
+<section class="card">
+  <h2>{{ t("Разборы сделок") }}</h2>
+  {% for r in reviews %}{% include "_review.html" %}{% endfor %}
+</section>
+{% endif %}
+
+{% if analysis %}
+<article class="card prose">{{ analysis|md|safe }}</article>
+{% else %}
+<p class="muted">{{ t("Текст разбора не записан.") }}</p>
+{% endif %}
+{% endblock %}

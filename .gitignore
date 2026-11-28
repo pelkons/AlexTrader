@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+var/
+.pytest_cache/
+*.egg-info/
+CLAUDE.local.md

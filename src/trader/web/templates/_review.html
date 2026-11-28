@@ -1,0 +1,12 @@
+{% set b = r.body %}
+<div class="review">
+  <div class="card-head">
+    <h3><a href="/stock/{{ r.symbol }}">{{ r.symbol }}</a> <span class="muted">{{ r.opened_ts|local_time }} → {{ r.closed_ts|local_time }}</span></h3>
+    <span><span class="{{ r.pnl|tone }}">{{ r.pnl|signed }} $</span>
+      <span class="pill {{ 'good' if b.thesis_verdict == 'верный' else 'bad' if b.thesis_verdict == 'ошибочный' else '' }}">{{ t("тезис") }} {{ t(b.thesis_verdict) }}</span></span>
+  </div>
+  <p><b>{{ t("Что произошло.") }}</b> {{ b.what_happened }}</p>
+  <p><b>{{ t("Исполнение.") }}</b> {{ b.execution }}</p>
+  <p><b>{{ t("Что упустил.") }}</b> {{ b.missed }}</p>
+  <p class="lesson"><b>{{ t("Урок.") }}</b> {{ b.lesson }}</p>
+</div>

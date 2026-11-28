@@ -1,0 +1,9 @@
+[Unit]
+Description=Alex Trader: Claude analyst, %i run (started by trader tick)
+
+[Service]
+Type=oneshot
+WorkingDirectory=__ROOT__
+Environment=PATH=__PATH__
+ExecStart=__ROOT__/.venv/bin/trader analyst --kind %i
+TimeoutStartSec=50min

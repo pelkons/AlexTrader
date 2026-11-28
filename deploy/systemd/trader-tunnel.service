@@ -1,0 +1,11 @@
+[Unit]
+Description=Alex Trader: Cloudflare tunnel for the site (optional)
+After=network-online.target
+
+[Service]
+ExecStart=__CLOUDFLARED__ --no-autoupdate tunnel --config __ROOT__/var/cloudflared.yml run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

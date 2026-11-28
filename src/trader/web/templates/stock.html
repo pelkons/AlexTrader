@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ symbol }}{% endblock %}
+{% block content %}
+<p><a href="/trades">{{ t("← сделки") }}</a></p>
+<h1>{{ symbol }}</h1>
+
+{% if position %}
+<section class="tiles">
+  <div class="tile"><div class="label">{{ t("Позиция") }}</div><div class="value small">{{ '%g'|format(position.qty) }} {{ t("акц.") }}</div>
+    <div class="sub muted">{{ t("средняя") }} {{ position.avg_cost|money }}</div></div>
+  <div class="tile"><div class="label">{{ t("Цена") }}</div><div class="value small">{{ position.price|money }}</div>
+    <div class="sub {{ position.pnl|tone }}">{{ position.pnl|signed }} $ · {{ position.pnl_pct|signed('%') }}</div></div>
+  <div class="tile"><div class="label">{{ t("Стоп") }}</div><div class="value small">{{ position.stop|money }}</div>
+    <div class="sub muted">{% if position.trail_pct %}{{ t("трейлинг") }} {{ position.trail_pct }}%{% if position.trail_after %} {{ t("от") }} {{ position.trail_after|money }}{% endif %}{% else %}{{ t("фиксированный") }}{% endif %}</div></div>
+  <div class="tile"><div class="label">{{ t("Цель") }}</div><div class="value small">{{ position.target|money }}</div></div>
+</section>
+{% else %}
+<p class="muted">{{ t("Сейчас позиции нет.") }}</p>
+{% endif %}
+
+<section class="card">
+  <h2>{{ t("Решения аналитика") }}</h2>
+  {% for d in decisions %}
+  <details class="decision" {% if loop.first %}open{% endif %}>
+    <summary>
+      <span class="when">{{ d.ts|local_time }}</span>
+      <b>{{ d.action|action_ru }}</b>
+      {% if d.status == 'APPROVED' %}<span class="pill good">{{ t("✓ принято") }}</span>{% else %}<span class="pill bad">{{ t("✕ отклонено") }}</span>{% endif %}
+      <span class="muted">{{ t(d.reason) }}</span>
+    </summary>
+    {% include "_decision.html" %}
+  </details>
+  {% endfor %}
+</section>
+
+{% if reviews %}
+<section class="card">
+  <h2>{{ t("Разборы закрытых сделок") }}</h2>
+  {% for r in reviews %}{% include "_review.html" %}{% endfor %}
+</section>
+{% endif %}
+
+{% if fills %}
+<section class="card">
+  <h2>{{ t("Исполнения") }}</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t("Время") }}</th><th>{{ t("Тип") }}</th><th class="num">{{ t("Кол-во") }}</th><th class="num">{{ t("Цена") }}</th><th class="num">{{ t("Комиссия") }}</th></tr></thead>
+    <tbody>{% for f in fills %}
+      <tr><td>{{ f.ts|local_time }}</td><td>{{ f.role|role_ru }}</td><td class="num">{{ '%g'|format(f.qty) }}</td>
+      <td class="num">{{ f.price|money }}</td><td class="num">{{ f.commission|money }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if stop_moves %}
+<section class="card">
+  <h2>{{ t("Трейлинг поднимал стоп") }}</h2>
+  <ul>{% for m in stop_moves %}<li>{{ m.ts|local_time }}: {{ m['from']|money }} → <b>{{ m.to|money }}</b> {{ t("(максимум") }} {{ m.high|money }})</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

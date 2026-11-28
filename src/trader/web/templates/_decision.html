@@ -1,0 +1,26 @@
+{% set b = d.body %}
+<div class="decision-body">
+  {% if d.action in ('BUY', 'ADD') %}
+  <dl class="facts">
+    <div><dt>{{ t("Вход") }}</dt><dd>{{ t('по рынку') if b.entry_type == 'MARKET' else t('лимит') ~ ' ' ~ (b.limit_price|money) }}</dd></div>
+    <div><dt>{{ t("Стоп") }}</dt><dd>{{ b.stop|money }}</dd></div>
+    <div><dt>{{ t("Цель") }}</dt><dd>{{ b.target|money }}</dd></div>
+    {% if b.trail_pct %}<div><dt>{{ t("Трейлинг") }}</dt><dd>{{ b.trail_pct }}%{% if b.trail_after %} {{ t("от") }} {{ b.trail_after|money }}{% endif %}</dd></div>{% endif %}
+    {% if b.horizon_days %}<div><dt>{{ t("Горизонт") }}</dt><dd>{{ b.horizon_days }} {{ t("дн.") }}</dd></div>{% endif %}
+    <div><dt>{{ t("Уверенность") }}</dt><dd>{{ t({'high': 'высокая', 'medium': 'средняя', 'low': 'низкая'}[b.conviction]) }}</dd></div>
+    {% if b.approved_qty %}<div><dt>{{ t("Размер") }}</dt><dd>{{ '%g'|format(b.approved_qty) }} {{ t("акц.") }}</dd></div>{% endif %}
+    {% if b.resolved_sector %}<div><dt>{{ t("Сектор") }}</dt><dd>{{ b.resolved_sector }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
+  {% if b.thesis %}<h4>{{ t("Тезис") }}</h4><p>{{ b.thesis }}</p>{% endif %}
+  {% if b.reason %}<h4>{{ t('Что изменилось') if d.action == 'ADD' else t('Причина') }}</h4><p>{{ b.reason }}</p>{% endif %}
+  {% if b.note %}<h4>{{ t("Комментарий") }}</h4><p>{{ b.note }}</p>{% endif %}
+  {% if b.catalyst %}<h4>{{ t("Катализатор") }}</h4><p>{{ b.catalyst }}</p>{% endif %}
+  {% if b.invalidation %}<h4>{{ t("Тезис ошибочен, если") }}</h4><p>{{ b.invalidation }}</p>{% endif %}
+  {% if b.risks %}<h4>{{ t("Риски") }}</h4><p>{{ b.risks }}</p>{% endif %}
+  {% if b.sources %}
+  <h4>{{ t("Источники") }}</h4>
+  <ul class="sources">{% for s in b.sources %}<li><a href="{{ s }}" target="_blank" rel="noopener noreferrer">{{ s|truncate(90, True, '…') }}</a></li>{% endfor %}</ul>
+  {% endif %}
+  {% if b.risk_notes %}<p class="muted"><small>{{ t("Риск-движок:") }} {{ b.risk_notes|map('t')|join('; ') }}</small></p>{% endif %}
+</div>

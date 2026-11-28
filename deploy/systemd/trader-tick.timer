@@ -1,0 +1,10 @@
+[Unit]
+Description=Alex Trader: run the scheduler every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:05
+AccuracySec=1s
+Unit=trader-tick.service
+
+[Install]
+WantedBy=timers.target

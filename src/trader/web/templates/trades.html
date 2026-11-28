@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Сделки") }}{% endblock %}
+{% block content %}
+<h1>{{ t("Сделки") }}</h1>
+
+<section class="card">
+  <div class="card-head"><h2>{{ t("Закрытые сделки") }}</h2><span class="muted">{{ closed|length }}</span></div>
+  {% if closed %}
+  {% set wins = closed|map(attribute='t')|selectattr('pnl', 'gt', 0)|list %}
+  <p class="muted">{{ t("Прибыльных") }} {{ wins|length }} {{ t("из") }} {{ closed|length }} {{ t("· итог") }} {{ closed|map(attribute='t')|sum(attribute='pnl')|signed }} $</p>
+  <div class="trade-cards show-sm">
+    {% for c in closed %}{% set x = c.t %}
+    <div class="trade-card">
+      <div class="trade-top">
+        <a href="/stock/{{ x.symbol }}"><b>{{ x.symbol }}</b></a>
+        <span class="{{ x.pnl|tone }}"><b>{{ x.pnl|signed }} $</b> · {{ x.pnl_pct|signed('%') }}</span>
+      </div>
+      <div class="muted">{{ x.opened_ts|local_time }} → {{ x.closed_ts|local_time }} {{ t("· вложено") }} {{ x.cost|money }} {{ t("· выход:") }} {{ x.exit_roles|map('role_ru')|join(', ') }}</div>
+      {% if c.review %}
+      <p><b>{{ t("Тезис") }} {{ t(c.review.thesis_verdict) }}.</b> {{ c.review.lesson }}</p>
+      {% else %}
+      <p class="muted">{{ t("Разбор будет вечером.") }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="table-wrap hide-sm"><table>
+    <thead><tr><th>{{ t("Акция") }}</th><th>{{ t("Открыта") }}</th><th>{{ t("Закрыта") }}</th><th class="num hide-sm">{{ t("Вложено") }}</th><th class="num">{{ t("Результат") }}</th><th>{{ t("Выход") }}</th><th>{{ t("Урок") }}</th></tr></thead>
+    <tbody>
+    {% for c in closed %}{% set x = c.t %}
+    <tr>
+      <td><a href="/stock/{{ x.symbol }}"><b>{{ x.symbol }}</b></a></td>
+      <td>{{ x.opened_ts|local_time }}</td><td>{{ x.closed_ts|local_time }}</td>
+      <td class="num hide-sm">{{ x.cost|money }}</td>
+      <td class="num {{ x.pnl|tone }}">{{ x.pnl|signed }}<br><small>{{ x.pnl_pct|signed('%') }}</small></td>
+      <td>{{ x.exit_roles|map('role_ru')|join(', ') }}</td>
+      <td>{% if c.review %}<small>{{ t("тезис") }} {{ t(c.review.thesis_verdict) }} — {{ c.review.lesson }}</small>{% else %}<small class="muted">{{ t("разбор вечером") }}</small>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{{ t("Закрытых сделок пока нет.") }}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ t("Все решения аналитика") }}</h2>
+  <p class="muted">{{ t("Покупки, докупки и продажи — включая отклонённые риск-движком.") }}</p>
+  {% for d in decisions %}
+  <details class="decision">
+    <summary>
+      <span class="when">{{ d.ts|local_time }}</span>
+      <b>{{ d.action|action_ru }} {{ d.symbol }}</b>
+      {% if d.status == 'APPROVED' %}<span class="pill good">{{ t("✓ принято") }}</span>{% else %}<span class="pill bad">{{ t("✕ отклонено") }}</span>{% endif %}
+      <span class="muted">{{ t(d.reason) }}</span>
+    </summary>
+    {% include "_decision.html" %}
+  </details>
+  {% else %}
+  <p class="muted">{{ t("Решений пока нет.") }}</p>
+  {% endfor %}
+</section>
+{% endblock %}

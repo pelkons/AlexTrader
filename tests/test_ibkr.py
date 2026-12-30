@@ -6,7 +6,7 @@ from trader.broker.base import BracketRequest
 from trader.broker.ibkr import (
     BrokerOrder, BrokerRejected, BrokerUnavailable, Execution, IBKRBroker, OrderSpec, check_paper,
 )
-from trader.limits import current_mode
+from trader.limits import current_mode, set_mode
 from trader.portfolio import load_account
 
 from conftest import IN_SESSION
@@ -204,6 +204,32 @@ def test_position_mismatch_pauses_only_when_it_persists(ib, gw, conn):
     mode, reason = current_mode(conn)
     assert mode == "PAUSED" and "ZZZ" in reason
     assert ib.last_reconcile["position_diffs"]["ZZZ"] == {"journal": 0.0, "ibkr": 3}
+
+
+def _pause_by_mismatch(ib, gw, conn):
+    gw.extra_positions["ZZZ"] = 3
+    ib.sync(IN_SESSION)
+    ib.sync(IN_SESSION + timedelta(minutes=4))
+    assert current_mode(conn)[0] == "PAUSED"
+    gw.extra_positions.clear()
+
+
+def test_mismatch_pause_lifts_itself_when_the_match_lasts(ib, gw, conn):
+    _pause_by_mismatch(ib, gw, conn)
+    ib.sync(IN_SESSION + timedelta(minutes=5))
+    ib.sync(IN_SESSION + timedelta(minutes=7))
+    assert current_mode(conn)[0] == "PAUSED"
+    ib.sync(IN_SESSION + timedelta(minutes=8))
+    assert current_mode(conn) == ("ACTIVE", "позиции снова совпадают с IBKR")
+
+
+@pytest.mark.parametrize("mode", ["PAUSED", "KILLED"])
+def test_owner_pause_is_never_lifted_by_reconcile(ib, gw, conn, mode):
+    _pause_by_mismatch(ib, gw, conn)
+    set_mode(conn, mode, "пауза с сайта", IN_SESSION + timedelta(minutes=5))
+    for m in (6, 10, 20):
+        ib.sync(IN_SESSION + timedelta(minutes=m))
+    assert current_mode(conn) == (mode, "пауза с сайта")
 
 
 def test_unreachable_gateway_is_logged_not_fatal(conn, data):

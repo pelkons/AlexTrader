@@ -52,6 +52,7 @@ UNREACHABLE_EVERY = timedelta(minutes=15)
 REQUEST_TIMEOUT_S = 20                       # no single request to the gateway may hang the minute tick
 GATEWAY_STALE = timedelta(minutes=10)        # no successful sync this long → restart the gateway container
 RESTART_EVERY = timedelta(minutes=20)
+MISMATCH_REASON = "расхождение позиций со счётом IBKR: "
 MISMATCH_GRACE = timedelta(minutes=3)  # a gateway that just (re)connected may briefly report no positions
 IB_OPEN = {"ApiPending", "PendingSubmit", "PreSubmitted", "Submitted", "PendingCancel"}
 IB_CANCELLED = {"Cancelled", "ApiCancelled"}
@@ -612,8 +613,15 @@ class IBKRBroker(SimBroker):
             persisted = seen == json.loads(json.dumps(diffs)) and datetime.fromisoformat(last["ts"]) <= now - MISMATCH_GRACE
             mode, _ = current_mode(self.conn)
             if persisted and mode == "ACTIVE":
-                set_mode(self.conn, "PAUSED", "расхождение позиций со счётом IBKR: " +
+                set_mode(self.conn, "PAUSED", MISMATCH_REASON +
                          ", ".join(f"{s} журнал {d['journal']:g} / IBKR {d['ibkr']:g}" for s, d in sorted(diffs.items())), now)
+        elif not diffs and cash is not None and last is not None:
+            # lift only the pause this check set itself, once the match has lasted as long as a mismatch must
+            steady = (json.loads(last["payload"]).get("positions_ok")
+                      and datetime.fromisoformat(last["ts"]) <= now - MISMATCH_GRACE)
+            mode, reason = current_mode(self.conn)
+            if steady and mode == "PAUSED" and reason.startswith(MISMATCH_REASON):
+                set_mode(self.conn, "ACTIVE", "позиции снова совпадают с IBKR", now)
         problem = self.conn.execute(
             "SELECT MAX(id) AS id FROM events WHERE kind IN ('broker_unreachable','broker_error')"
         ).fetchone()["id"]

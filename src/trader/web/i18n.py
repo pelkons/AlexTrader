@@ -208,6 +208,7 @@ PATTERNS = [
     (r"ошибка брокера (.+?): (.*)", r"broker error \1: \2"),
     (r"позиции совпадают; деньги отличаются на (.+)", r"positions match; cash differs by \1"),
     (r"позиции расходятся со счётом: (.*)", r"positions differ from the account: \1"),
+    (r"позиции снова совпадают с IBKR", r"positions match IBKR again"),
     (r"расхождение позиций со счётом IBKR: (.*)", r"positions differ from the IBKR account: \1"),
     (r"(\S+) журнал ([\d.]+) / IBKR ([\d.]+)", r"\1 journal \2 / IBKR \3"),
     (r"ошибка исполнения: (.*)", r"execution error: \1"),
